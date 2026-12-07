@@ -1,0 +1,34 @@
+{
+  "folders": [
+    {
+      "name": "Taskmate",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.eol": "\n",
+    "files.encoding": "utf8",
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "typescript.tsdk": "node_modules/typescript/lib",
+    "search.exclude": {
+      "**/node_modules": true,
+      "**/out": true,
+      "**/dist": true,
+      "**/release": true,
+      "**/*.db": true,
+      "**/*.db-wal": true,
+      "**/*.db-shm": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "bradlc.vscode-tailwindcss",
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode",
+      "vitest.explorer"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Build & packaging outputs (electron-vite & electron-builder)
+out/
+dist/
+dist-electron/
+release/
+*.exe
+*.msi
+*.blockmap
+*.7z
+*.zip
+
+# Local SQLite databases, WAL/SHM & backups
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+backups/
+
+# Environment variables & secrets (NEVER commit API keys or tokens)
+.env
+.env.*
+!.env.example
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Logs & caches
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+.vite/
+*.tsbuildinfo
+
+# OS & editor transient files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
