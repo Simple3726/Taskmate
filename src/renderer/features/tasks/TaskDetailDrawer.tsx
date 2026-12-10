@@ -29,6 +29,7 @@ import type {
 import { extractSafeUrls } from '@shared/url-linkify'
 import { LinkifiedText } from '@renderer/components/LinkifiedText'
 import { OceanSelect, type OceanSelectOption } from '@renderer/components/OceanSelect'
+import { OceanSwitch } from '@renderer/components/OceanSwitch'
 import { OCEAN_SPRING } from '@renderer/lib/utils'
 import { useTaskmateStore } from '@renderer/store/useTaskmateStore'
 
@@ -249,9 +250,9 @@ export function TaskDetailDrawer() {
             <div className="flex items-center gap-1 rounded-pill border border-slate-300/80 bg-white/90 p-0.5 text-[11.5px] shadow-sm">
               {(
                 [
-                  { id: 'todo', label: 'To do' },
-                  { id: 'doing', label: 'Doing' },
-                  { id: 'done', label: 'Done' }
+                  { id: 'todo', label: 'Cần làm' },
+                  { id: 'doing', label: 'Đang làm' },
+                  { id: 'done', label: 'Đã xong' }
                 ] as { id: TaskStatus; label: string }[]
               ).map((st) => (
                 <button
@@ -514,7 +515,7 @@ export function TaskDetailDrawer() {
               </div>
 
               {task.dueDate && task.dueTime ? (
-                <label className="mt-1 flex cursor-pointer items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-[11.5px]">
+                <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-[11.5px]">
                   <div className="flex items-center gap-1.5">
                     <span className="font-medium text-ink-primary">
                       Đồng bộ lên Google Calendar
@@ -525,18 +526,17 @@ export function TaskDetailDrawer() {
                       </span>
                     ) : null}
                   </div>
-                  <input
-                    type="checkbox"
+                  <OceanSwitch
+                    ariaLabel="Đồng bộ công việc lên Google Calendar"
                     checked={task.syncToCalendar}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       void updateTask({
                         id: task.id,
-                        syncToCalendar: e.target.checked
+                        syncToCalendar: checked
                       })
                     }
-                    className="h-3.5 w-3.5 accent-ocean-primary"
                   />
-                </label>
+                </div>
               ) : null}
             </div>
 

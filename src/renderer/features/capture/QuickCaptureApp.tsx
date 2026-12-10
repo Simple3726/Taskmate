@@ -285,6 +285,16 @@ export function QuickCaptureApp() {
       }
     }
 
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'm') {
+      e.preventDefault()
+      if (isRecording) {
+        stopVoiceRecordingAndSubmit()
+      } else {
+        void startVoiceRecording()
+      }
+      return
+    }
+
     if (e.key === 'Escape') {
       e.preventDefault()
       void handleClose()
@@ -458,9 +468,9 @@ export function QuickCaptureApp() {
             ) : (
               <span className="text-[11.5px] font-medium text-ink-secondary">
                 Gõ <kbd className="rounded bg-slate-200/70 px-1 py-0.5 text-[10.5px]">@</kbd> chọn
-                workspace •{' '}
+                nhóm việc •{' '}
                 <kbd className="rounded bg-slate-200/70 px-1 py-0.5 text-[10.5px]">/raw</kbd> lưu
-                thủ công
+                riêng tư (không qua AI)
               </span>
             )}
 
@@ -638,6 +648,10 @@ export function QuickCaptureApp() {
                 </kbd>{' '}
                 xuống dòng •{' '}
                 <kbd className="rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary shadow-sm">
+                  Ctrl+M
+                </kbd>{' '}
+                thu âm •{' '}
+                <kbd className="rounded bg-white/85 px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary shadow-sm">
                   Esc
                 </kbd>{' '}
                 đóng
@@ -651,8 +665,8 @@ export function QuickCaptureApp() {
               disabled={isSubmitting || Boolean(selectedWorkspace?.noAi)}
               title={
                 isRecording
-                  ? 'Dừng ghi âm và phân tích bằng Gemini'
-                  : 'Nhập giọng nói (Voice-to-Task)'
+                  ? 'Dừng ghi âm và phân tích bằng AI (Ctrl+M)'
+                  : 'Đọc công việc bằng giọng nói (Ctrl+M)'
               }
               onClick={() => {
                 if (isRecording) {

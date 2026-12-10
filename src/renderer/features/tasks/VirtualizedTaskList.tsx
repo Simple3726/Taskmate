@@ -5,7 +5,10 @@ import {
   ArrowUpDown,
   Check,
   CheckCircle2,
+  CircleHelp,
   ExternalLink,
+  FileText,
+  KeyRound,
   ListChecks,
   Loader2,
   Plus,
@@ -35,6 +38,8 @@ import { useTaskmateStore } from '@renderer/store/useTaskmateStore'
 interface VirtualizedTaskListProps {
   searchInputRef: React.RefObject<HTMLInputElement>
   quickAddInputRef: React.RefObject<HTMLInputElement>
+  onOpenGuide?: () => void
+  onOpenActionExtractor?: () => void
 }
 
 const VIEW_TITLES: Record<string, string> = {
@@ -55,8 +60,13 @@ const PRIORITY_LABELS: Record<TaskPriority, string> = {
 
 export function VirtualizedTaskList({
   searchInputRef,
-  quickAddInputRef
+  quickAddInputRef,
+  onOpenGuide,
+  onOpenActionExtractor
 }: VirtualizedTaskListProps) {
+  const initialized = useTaskmateStore((s) => s.initialized)
+  const hasGeminiApiKey = useTaskmateStore((s) => s.hasGeminiApiKey)
+  const quickCaptureShortcut = useTaskmateStore((s) => s.quickCaptureShortcut)
   const activeView = useTaskmateStore((s) => s.activeView)
   const activeWorkspaceId = useTaskmateStore((s) => s.activeWorkspaceId)
   const workspaces = useTaskmateStore((s) => s.workspaces)
@@ -79,6 +89,7 @@ export function VirtualizedTaskList({
   const [nlSearching, setNlSearching] = useState(false)
   const [nlResult, setNlResult] = useState<NaturalLanguageSearchResultDTO | null>(null)
   const [workloadInsights, setWorkloadInsights] = useState<WorkloadInsightsDTO | null>(null)
+  const [dismissedApiKeyHint, setDismissedApiKeyHint] = useState(false)
   const scrollParentRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -135,9 +146,9 @@ export function VirtualizedTaskList({
     () => [
       { value: 'active', label: 'Chưa xong' },
       { value: 'all', label: 'Mọi trạng thái' },
-      { value: 'todo', label: 'To do', dotColor: '#64748B' },
-      { value: 'doing', label: 'Doing', dotColor: '#007AFF' },
-      { value: 'done', label: 'Đã xong (Done)', dotColor: '#10B981' }
+      { value: 'todo', label: 'Cần làm', dotColor: '#64748B' },
+      { value: 'doing', label: 'Đang làm', dotColor: '#007AFF' },
+      { value: 'done', label: 'Đã xong', dotColor: '#10B981' }
     ],
     []
   )
@@ -228,7 +239,7 @@ export function VirtualizedTaskList({
             </div>
             {activeView === 'settings' ? (
               <p className="text-[12px] text-ink-secondary">
-                Gemini API (Windows DPAPI), phím tắt toàn cục, quy ước giờ và sao lưu tự động
+                Thiết lập trợ lý AI, đồng bộ lịch Google, thông báo nhắc việc, phím tắt và sao lưu dữ liệu
               </p>
             ) : activeView === 'workspace' && activeWorkspace?.context ? (
               <p className="truncate text-[12px] text-ink-secondary">{activeWorkspace.context}</p>
@@ -464,6 +475,38 @@ export function VirtualizedTaskList({
         ) : null}
       </div>
 
+      {/* First-Time Helper Banner When Gemini API Key Is Not Yet Set */}
+      {isTaskListView && initialized && !hasGeminiApiKey && !dismissedApiKeyHint ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-ocean-primary/25 bg-ocean-tint/60 px-4 py-2 text-[12px] text-ink-primary">
+          <div className="flex items-center gap-2">
+            <KeyRound className="h-4 w-4 shrink-0 text-ocean-primary" strokeWidth={1.85} />
+            <span>
+              <strong>Chưa kết nối khóa Gemini AI miễn phí:</strong> Bạn vẫn có thể thêm việc thủ công,
+              hoặc kết nối khóa AI trong 30 giây để gõ tiếng Việt tự nhiên &amp; thu âm giọng nói.
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {onOpenGuide ? (
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="rounded-control bg-ocean-primary px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-xs transition hover:bg-ocean-hover"
+              >
+                Thiết lập nhanh
+              </button>
+            ) : null}
+            <button
+              type="button"
+              aria-label="Ẩn thông báo gợi ý"
+              onClick={() => setDismissedApiKeyHint(true)}
+              className="rounded p-1 text-ink-muted hover:bg-white/60 hover:text-ink-primary"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* V0.2 Overdue Backup Banner (>3 days) & Today Daily Briefing (<=120 words) */}
       {isTaskListView ? <DailyBriefingCard showBriefing={activeView === 'today'} /> : null}
 
@@ -546,17 +589,54 @@ export function VirtualizedTaskList({
         <InboxView />
       ) : displayedTasks.length === 0 ? (
         <div className="task-card-surface flex flex-1 flex-col items-center justify-center p-8 text-center">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-pill bg-ocean-tint text-ocean-primary">
-            <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-pill bg-ocean-tint text-ocean-primary">
+            <CheckCircle2 className="h-6 w-6" strokeWidth={1.75} />
           </div>
-          <h2 className="text-[14.5px] font-semibold text-ink-primary">
-            {hasActiveFilters ? 'Không tìm thấy công việc phù hợp' : 'Chưa có công việc nào'}
+          <h2 className="text-[15px] font-semibold text-ink-primary">
+            {hasActiveFilters || (nlMode && nlResult)
+              ? 'Không tìm thấy công việc phù hợp'
+              : 'Danh sách đang trống — sẵn sàng cho ngày làm việc gọn gàng!'}
           </h2>
-          <p className="mt-1 max-w-xs text-[12.5px] text-ink-secondary">
-            {hasActiveFilters
-              ? 'Thử xóa bộ lọc hoặc từ khóa tìm kiếm để xem toàn bộ danh sách.'
-              : 'Nhấn Ctrl+N để thêm nhanh công việc đầu tiên của bạn.'}
+          <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-ink-secondary">
+            {hasActiveFilters || (nlMode && nlResult)
+              ? 'Thử đặt lại bộ lọc hoặc xóa từ khóa tìm kiếm để xem toàn bộ danh sách công việc.'
+              : 'Bạn có thể gõ trực tiếp vào ô "Thêm việc..." phía trên (Ctrl+N), hoặc dùng trợ lý AI để tách nhiều việc cùng lúc bằng tiếng Việt tự nhiên:'}
           </p>
+
+          {!hasActiveFilters && !(nlMode && nlResult) ? (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void window.taskmate?.openCaptureWindow()}
+                className="inline-flex items-center gap-1.5 rounded-control bg-ocean-primary px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-ocean-hover"
+              >
+                <Sparkles className="h-3.5 w-3.5" strokeWidth={1.85} />
+                Ghi nhanh bằng AI ({quickCaptureShortcut})
+              </button>
+
+              {onOpenActionExtractor ? (
+                <button
+                  type="button"
+                  onClick={onOpenActionExtractor}
+                  className="inline-flex items-center gap-1.5 rounded-control border border-slate-300/85 bg-white px-3 py-2 text-[12.5px] font-medium text-ink-primary shadow-xs transition hover:border-ocean-primary/40 hover:text-ocean-primary"
+                >
+                  <FileText className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
+                  Dán biên bản / Email
+                </button>
+              ) : null}
+
+              {onOpenGuide ? (
+                <button
+                  type="button"
+                  onClick={onOpenGuide}
+                  className="inline-flex items-center gap-1.5 rounded-control border border-ocean-primary/30 bg-ocean-tint/70 px-3 py-2 text-[12.5px] font-semibold text-ocean-primary transition hover:bg-ocean-primary hover:text-white"
+                >
+                  <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  Xem hướng dẫn 1 phút
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ) : (
         <div ref={scrollParentRef} className="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -673,7 +753,7 @@ function TaskCardRow({
 
           {task.status === 'doing' ? (
             <span className="shrink-0 rounded-pill bg-ocean-tint px-2 py-0.5 text-[10.5px] font-semibold text-ocean-primary">
-              Doing
+              Đang làm
             </span>
           ) : task.status === 'done' ? (
             <span className="shrink-0 rounded-pill bg-semantic-success/15 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700">

@@ -5,6 +5,8 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileUp,
   HelpCircle,
@@ -29,6 +31,7 @@ import type {
   SettingsUpdatePayload
 } from '@shared/ipc-schemas'
 import { OceanSelect, type OceanSelectOption } from '@renderer/components/OceanSelect'
+import { OceanSwitch } from '@renderer/components/OceanSwitch'
 import { useTaskmateStore } from '@renderer/store/useTaskmateStore'
 
 const REMINDER_LEAD_OPTIONS: OceanSelectOption[] = [
@@ -41,9 +44,9 @@ const REMINDER_LEAD_OPTIONS: OceanSelectOption[] = [
 ]
 
 const CONFLICT_STRATEGY_OPTIONS: OceanSelectOption[] = [
-  { value: 'keep_newer', label: 'Giữ bản mới hơn (so sánh updated_at)' },
-  { value: 'overwrite', label: 'Ghi đè bằng dữ liệu từ file JSON' },
-  { value: 'keep_local', label: 'Giữ nguyên dữ liệu hiện có trên máy' }
+  { value: 'keep_newer', label: 'Giữ bản mới hơn (Khuyên dùng)' },
+  { value: 'overwrite', label: 'Ghi đè bằng dữ liệu từ file nhập vào' },
+  { value: 'keep_local', label: 'Giữ nguyên dữ liệu hiện có trên máy, chỉ thêm mục mới' }
 ]
 
 interface V02BackupExtensionProps {
@@ -52,6 +55,7 @@ interface V02BackupExtensionProps {
 
 export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensionProps) {
   const [snapshots, setSnapshots] = useState<BackupSnapshotDTO[]>([])
+  const [showSnapshotList, setShowSnapshotList] = useState(false)
   const [confirmRestorePath, setConfirmRestorePath] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
 
@@ -99,10 +103,10 @@ export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensio
       setImportPreview(null)
       await onDataRestoredOrMerged()
       toast.success(
-        `Đã nhập: +${res.importedTasks} việc mới, cập nhật ${res.updatedTasks} việc, +${res.importedDictionary} mục từ điển`
+        `Đã nhập xong: +${res.importedTasks} việc mới, cập nhật ${res.updatedTasks} việc, +${res.importedDictionary} từ viết tắt`
       )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Nhập JSON thất bại')
+      toast.error(err instanceof Error ? err.message : 'Nhập file dự phòng thất bại')
     } finally {
       setApplyingImport(false)
     }
@@ -123,54 +127,69 @@ export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensio
 
   return (
     <div className="space-y-3 border-t border-slate-200/90 px-4 py-3.5">
-      {/* Import JSON Merge Trigger & Conflict Resolution Card */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-[12.5px] font-semibold text-ink-primary">
-            Khôi phục Snapshot (GFS: 7 ngày / 4 tuần / 3 tháng) &amp; Nhập JSON
+          <div className="text-[13px] font-semibold text-ink-primary">
+            Nhập dữ liệu từ máy khác &amp; Khôi phục bản cũ
           </div>
           <p className="text-[11.5px] text-ink-muted">
-            Tự động tạo bản <code>pre-restore</code> trước khi khôi phục; hỗ trợ gộp (merge) file
-            JSON không mất dữ liệu
+            Bạn có thể gộp dữ liệu từ file <code>.json</code> hoặc quay về một thời điểm trước đó an
+            toàn.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handlePickImportJson()}
-          className="inline-flex items-center gap-1.5 rounded-control border border-slate-300/85 bg-white px-3 py-1.5 text-[12px] font-semibold text-ink-primary shadow-sm transition hover:border-ocean-primary/50 hover:text-ocean-primary"
-        >
-          <FileUp className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
-          Nhập JSON (Merge)...
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handlePickImportJson()}
+            className="inline-flex items-center gap-1.5 rounded-control border border-slate-300/85 bg-white px-3 py-1.5 text-[12px] font-semibold text-ink-primary shadow-sm transition hover:border-ocean-primary/50 hover:text-ocean-primary"
+          >
+            <FileUp className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
+            Nhập từ file JSON...
+          </button>
+
+          {snapshots.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setShowSnapshotList((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-control border border-slate-300/85 bg-white px-3 py-1.5 text-[12px] font-medium text-ink-secondary shadow-sm transition hover:bg-slate-50 hover:text-ink-primary"
+            >
+              {showSnapshotList ? (
+                <ChevronUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+              {showSnapshotList
+                ? 'Ẩn danh sách bản sao lưu'
+                : `Khôi phục bản cũ (${snapshots.length})`}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {importPreview ? (
         <div className="space-y-2.5 rounded-control border border-ocean-primary/35 bg-ocean-tint/45 p-3 text-[12px]">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="font-semibold text-ink-primary">
-                Xem trước file JSON chuẩn bị nhập
-              </div>
-              <div className="mt-0.5 text-[11.5px] text-ink-secondary tabular-nums">
-                Gồm {importPreview.totalWorkspaces} workspace, {importPreview.totalTasks} công
-                việc, {importPreview.totalDictionaryEntries} mục từ điển.
-              </div>
-              {importPreview.conflictingTasksCount > 0 ||
-              importPreview.conflictingWorkspacesCount > 0 ? (
-                <div className="mt-1 inline-flex items-center gap-1 font-medium text-amber-800">
-                  <AlertTriangle className="h-3.5 w-3.5 text-semantic-warning" strokeWidth={1.75} />
-                  Phát hiện {importPreview.conflictingTasksCount} công việc và{' '}
-                  {importPreview.conflictingWorkspacesCount} workspace trùng ID hiện có.
-                </div>
-              ) : null}
+          <div>
+            <div className="font-semibold text-ink-primary">Kiểm tra trước khi nhập dữ liệu</div>
+            <div className="mt-0.5 text-[11.5px] tabular-nums text-ink-secondary">
+              Tìm thấy {importPreview.totalWorkspaces} nhóm việc (Workspace),{' '}
+              {importPreview.totalTasks} công việc và {importPreview.totalDictionaryEntries} từ viết
+              tắt.
             </div>
+            {importPreview.conflictingTasksCount > 0 ||
+            importPreview.conflictingWorkspacesCount > 0 ? (
+              <div className="mt-1 inline-flex items-center gap-1 font-medium text-amber-800">
+                <AlertTriangle className="h-3.5 w-3.5 text-semantic-warning" strokeWidth={1.75} />
+                Có {importPreview.conflictingTasksCount} công việc trùng với dữ liệu đang có trên
+                máy — hãy chọn cách xử lý bên dưới:
+              </div>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <div className="min-w-[260px] flex-1">
               <OceanSelect
-                ariaLabel="Chiến lược xử lý trùng ID khi nhập JSON"
+                ariaLabel="Cách xử lý khi trùng công việc"
                 value={importStrategy}
                 onValueChange={(v) => setImportStrategy(v as ImportConflictStrategyDTO)}
                 options={CONFLICT_STRATEGY_OPTIONS}
@@ -184,7 +203,7 @@ export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensio
               className="inline-flex items-center gap-1.5 rounded-control bg-ocean-primary px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-ocean-hover disabled:opacity-50"
             >
               {applyingImport ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              Áp dụng nhập JSON
+              Xác nhận nhập
             </button>
 
             <button
@@ -198,130 +217,114 @@ export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensio
         </div>
       ) : null}
 
-      {/* Snapshot Restore List */}
-      {snapshots.length > 0 ? (
-        <div className="max-h-48 divide-y divide-slate-200/80 overflow-y-auto rounded-control border border-slate-200/90 bg-white/90">
-          {snapshots.slice(0, 14).map((snap) => {
-            const isConfirming = confirmRestorePath === snap.filePath
-            const kb = Math.max(1, Math.round(snap.sizeBytes / 1024))
-            return (
-              <div
-                key={snap.filePath}
-                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12px]"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate font-medium tabular-nums text-ink-primary">
-                      {snap.fileName}
-                    </span>
-                    <span
-                      className={`rounded-pill px-2 py-0.5 text-[10px] font-semibold ${
-                        snap.kind === 'pre-restore'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-slate-100 text-ink-secondary'
-                      }`}
-                    >
-                      {snap.kind === 'pre-restore'
-                        ? 'Pre-restore'
-                        : snap.kind === 'pre-migration'
-                          ? 'Pre-migration'
-                          : 'GFS Snapshot'}
-                    </span>
+      {showSnapshotList && snapshots.length > 0 ? (
+        <div className="space-y-1.5">
+          <p className="text-[11.5px] text-ink-muted">
+            Trước khi quay về bản cũ, Taskmate luôn tự chụp lại một bản dự phòng hiện tại để bạn
+            không bao giờ lo mất dữ liệu mới.
+          </p>
+          <div className="max-h-52 divide-y divide-slate-200/80 overflow-y-auto rounded-control border border-slate-200/90 bg-white/90">
+            {snapshots.slice(0, 14).map((snap) => {
+              const isConfirming = confirmRestorePath === snap.filePath
+              const kb = Math.max(1, Math.round(snap.sizeBytes / 1024))
+              return (
+                <div
+                  key={snap.filePath}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[12px]"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-semibold tabular-nums text-ink-primary">
+                        {new Date(snap.createdAt).toLocaleString('vi-VN')}
+                      </span>
+                      <span
+                        className={`rounded-pill px-2 py-0.5 text-[10px] font-semibold ${
+                          snap.kind === 'pre-restore'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-ink-secondary'
+                        }`}
+                      >
+                        {snap.kind === 'pre-restore'
+                          ? 'Bản lưu trước khi khôi phục'
+                          : 'Sao lưu tự động'}
+                      </span>
+                    </div>
+                    <div className="truncate text-[11px] tabular-nums text-ink-muted">
+                      {snap.fileName} • {kb} KB
+                    </div>
                   </div>
-                  <div className="text-[11px] tabular-nums text-ink-muted">
-                    {new Date(snap.createdAt).toLocaleString('vi-VN')} • {kb} KB
-                  </div>
-                </div>
 
-                {isConfirming ? (
-                  <div className="flex items-center gap-1.5">
+                  {isConfirming ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={restoring}
+                        onClick={() => void handleConfirmRestore(snap.filePath)}
+                        className="inline-flex items-center gap-1 rounded-control bg-semantic-danger px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-xs hover:opacity-95 disabled:opacity-50"
+                      >
+                        {restoring ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                        Khôi phục &amp; Khởi động lại
+                      </button>
+                      <button
+                        type="button"
+                        disabled={restoring}
+                        onClick={() => setConfirmRestorePath(null)}
+                        className="rounded-control border border-slate-300 bg-white px-2 py-1 text-[11.5px] text-ink-secondary"
+                      >
+                        Hủy
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       type="button"
-                      disabled={restoring}
-                      onClick={() => void handleConfirmRestore(snap.filePath)}
-                      className="inline-flex items-center gap-1 rounded-control bg-semantic-danger px-2.5 py-1 text-[11.5px] font-semibold text-white shadow-xs hover:opacity-95 disabled:opacity-50"
+                      onClick={() => setConfirmRestorePath(snap.filePath)}
+                      className="inline-flex items-center gap-1 rounded-control border border-slate-300/85 bg-white px-2.5 py-1 text-[11.5px] font-medium text-ink-primary shadow-xs transition hover:border-ocean-primary/50 hover:text-ocean-primary"
                     >
-                      {restoring ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                      Xác nhận &amp; Khởi động lại
+                      <RotateCcw className="h-3 w-3 text-ocean-primary" strokeWidth={1.75} />
+                      Quay về bản này
                     </button>
-                    <button
-                      type="button"
-                      disabled={restoring}
-                      onClick={() => setConfirmRestorePath(null)}
-                      className="rounded-control border border-slate-300 bg-white px-2 py-1 text-[11.5px] text-ink-secondary"
-                    >
-                      Hủy
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRestorePath(snap.filePath)}
-                    className="inline-flex items-center gap-1 rounded-control border border-slate-300/85 bg-white px-2.5 py-1 text-[11.5px] font-medium text-ink-primary shadow-xs transition hover:border-ocean-primary/50 hover:text-ocean-primary"
-                  >
-                    <RotateCcw className="h-3 w-3 text-ocean-primary" strokeWidth={1.75} />
-                    Khôi phục
-                  </button>
-                )}
-              </div>
-            )
-          })}
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </div>
       ) : null}
     </div>
   )
 }
 
-interface V02FeatureSectionsProps {
-  settings: AppSettingsDTO
-  patchSettings: (patch: SettingsUpdatePayload, successToast?: string) => Promise<void>
-}
-
-export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectionsProps) {
+export function PersonalDictionarySection() {
   const workspaces = useTaskmateStore((s) => s.workspaces)
 
-  // -------- FR-14 Dictionary State --------
   const [entries, setEntries] = useState<DictionaryEntryItemDTO[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [termInput, setTermInput] = useState('')
   const [meaningInput, setMeaningInput] = useState('')
   const [scopeValue, setScopeValue] = useState<string>('__global__')
 
-  // -------- FR-11 Google Calendar State --------
-  const [calStatus, setCalStatus] = useState<CalendarStatusDTO | null>(null)
-  const [showAdvancedOAuth, setShowAdvancedOAuth] = useState(false)
-  const [clientIdInput, setClientIdInput] = useState('')
-  const [clientSecretInput, setClientSecretInput] = useState('')
-  const [connectingCal, setConnectingCal] = useState(false)
-  const [syncingCal, setSyncingCal] = useState(false)
-
-  const loadV02Data = useCallback(async () => {
+  const loadDictionary = useCallback(async () => {
     if (!window.taskmate) return
-    const [dictList, calendarSt] = await Promise.all([
-      window.taskmate.listDictionaryEntries(),
-      window.taskmate.getCalendarStatus()
-    ])
-    setEntries(dictList)
-    setCalStatus(calendarSt)
-    setClientIdInput((prev) => (prev ? prev : calendarSt.clientId))
+    const list = await window.taskmate.listDictionaryEntries()
+    setEntries(list)
   }, [])
 
   useEffect(() => {
-    void loadV02Data()
+    void loadDictionary()
     const unsub = window.taskmate?.onDataChanged(() => {
-      void loadV02Data()
+      void loadDictionary()
     })
     return () => unsub?.()
-  }, [loadV02Data])
+  }, [loadDictionary])
 
   const dictionaryScopeOptions: OceanSelectOption[] = useMemo(
     () => [
-      { value: '__global__', label: 'Toàn cục (Mọi Workspace AI)' },
+      { value: '__global__', label: 'Dùng cho mọi nhóm việc' },
       ...workspaces
         .filter((ws) => !ws.noAi && !ws.archived)
         .map((ws) => ({
           value: ws.id,
-          label: ws.name,
+          label: `Chỉ nhóm: ${ws.name}`,
           dotColor: ws.color
         }))
     ],
@@ -342,7 +345,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
     const cleanTerm = termInput.trim()
     const cleanMeaning = meaningInput.trim()
     if (!cleanTerm || !cleanMeaning) {
-      toast.error('Vui lòng nhập đầy đủ từ viết tắt và nghĩa đầy đủ')
+      toast.error('Vui lòng nhập cả từ viết tắt và nghĩa đầy đủ')
       return
     }
     try {
@@ -355,10 +358,12 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
       setEditingId(null)
       setTermInput('')
       setMeaningInput('')
-      await loadV02Data()
-      toast.success(editingId ? 'Đã cập nhật mục từ điển' : `Đã thêm "${cleanTerm}" vào từ điển`)
+      await loadDictionary()
+      toast.success(
+        editingId ? 'Đã cập nhật từ viết tắt' : `Đã dạy AI ghi nhớ "${cleanTerm}"`
+      )
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu mục từ điển')
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu từ viết tắt')
     }
   }
 
@@ -370,34 +375,195 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
       setTermInput('')
       setMeaningInput('')
     }
-    await loadV02Data()
-    toast.success('Đã xóa mục từ điển')
+    await loadDictionary()
+    toast.success('Đã xóa khỏi từ điển')
   }
+
+  return (
+    <section className="settings-group-card divide-y divide-slate-200/90 overflow-hidden">
+      <div className="flex items-center justify-between bg-slate-50/75 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-4 w-4 text-ocean-primary" strokeWidth={1.75} />
+          <h2 className="text-[13.5px] font-semibold text-ink-primary">
+            Từ điển tên riêng &amp; viết tắt của bạn
+          </h2>
+        </div>
+        <span className="rounded-pill bg-ocean-tint px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-ocean-primary">
+          {entries.length} từ đã nhớ
+        </span>
+      </div>
+
+      <div className="space-y-3 px-4 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[12px] text-ink-secondary">
+            Dạy AI hiểu các từ viết tắt quen thuộc của bạn (ví dụ gõ <strong>anh M</strong> thì AI
+            tự điền <strong>anh Minh - khách hàng ABC</strong>).
+          </p>
+          {entries.length === 0 && !termInput ? (
+            <button
+              type="button"
+              onClick={() => {
+                setTermInput('anh M')
+                setMeaningInput('anh Minh (khách hàng)')
+              }}
+              className="rounded-pill border border-ocean-primary/25 bg-ocean-tint/70 px-2.5 py-0.5 text-[11px] font-semibold text-ocean-primary hover:bg-ocean-primary hover:text-white"
+            >
+              + Điền thử ví dụ mẫu
+            </button>
+          ) : null}
+        </div>
+
+        <form
+          onSubmit={(e) => void handleSaveDictionary(e)}
+          className="grid grid-cols-1 gap-2 sm:grid-cols-12"
+        >
+          <input
+            type="text"
+            value={termInput}
+            onChange={(e) => setTermInput(e.target.value)}
+            placeholder="Cách bạn hay gõ (VD: anh M)"
+            className="rounded-control border border-slate-300/85 bg-white px-2.5 py-1.5 text-[12.5px] text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint sm:col-span-3"
+          />
+          <input
+            type="text"
+            value={meaningInput}
+            onChange={(e) => setMeaningInput(e.target.value)}
+            placeholder="Tên / nghĩa đầy đủ (VD: anh Minh, phòng Kinh doanh)"
+            className="rounded-control border border-slate-300/85 bg-white px-2.5 py-1.5 text-[12.5px] text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint sm:col-span-5"
+          />
+          <div className="flex items-center gap-1.5 sm:col-span-4">
+            <div className="min-w-0 flex-1">
+              <OceanSelect
+                ariaLabel="Phạm vi áp dụng từ điển"
+                value={scopeValue}
+                onValueChange={setScopeValue}
+                options={dictionaryScopeOptions}
+              />
+            </div>
+            <button
+              type="submit"
+              className="inline-flex shrink-0 items-center gap-1 rounded-control bg-ocean-primary px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-ocean-hover"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+              {editingId ? 'Lưu' : 'Thêm'}
+            </button>
+            {editingId ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(null)
+                  setTermInput('')
+                  setMeaningInput('')
+                }}
+                className="rounded-control border border-slate-300 bg-white px-2 py-1.5 text-[12px] text-ink-secondary"
+              >
+                Hủy
+              </button>
+            ) : null}
+          </div>
+        </form>
+
+        {entries.length > 0 ? (
+          <div className="max-h-48 divide-y divide-slate-200/80 overflow-y-auto rounded-control border border-slate-200/90 bg-white/95">
+            {entries.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px]"
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="font-semibold text-ink-primary">{item.term}</span>
+                  <span className="mx-2 text-ink-muted">&rarr;</span>
+                  <span className="text-ink-secondary">{item.meaning}</span>
+                  <span className="ml-2 rounded-pill bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-ink-secondary">
+                    {item.workspaceId
+                      ? (workspaceNameMap.get(item.workspaceId) ?? 'Nhóm riêng')
+                      : 'Mọi nhóm việc'}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    title="Chỉnh sửa"
+                    onClick={() => {
+                      setEditingId(item.id)
+                      setTermInput(item.term)
+                      setMeaningInput(item.meaning)
+                      setScopeValue(item.workspaceId ?? '__global__')
+                    }}
+                    className="rounded p-1 text-ink-secondary hover:bg-slate-100 hover:text-ocean-primary"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                  <button
+                    type="button"
+                    title="Xóa"
+                    onClick={() => void handleDeleteDictionary(item.id)}
+                    className="rounded p-1 text-ink-secondary hover:bg-semantic-danger/10 hover:text-semantic-danger"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+interface CalendarAndRemindersSectionProps {
+  settings: AppSettingsDTO
+  patchSettings: (patch: SettingsUpdatePayload, successToast?: string) => Promise<void>
+}
+
+export function CalendarAndRemindersSection({
+  settings,
+  patchSettings
+}: CalendarAndRemindersSectionProps) {
+  const [calStatus, setCalStatus] = useState<CalendarStatusDTO | null>(null)
+  const [showAdvancedOAuth, setShowAdvancedOAuth] = useState(false)
+  const [clientIdInput, setClientIdInput] = useState('')
+  const [clientSecretInput, setClientSecretInput] = useState('')
+  const [connectingCal, setConnectingCal] = useState(false)
+  const [syncingCal, setSyncingCal] = useState(false)
+
+  const loadCalendarStatus = useCallback(async () => {
+    if (!window.taskmate) return
+    const calendarSt = await window.taskmate.getCalendarStatus()
+    setCalStatus(calendarSt)
+    setClientIdInput((prev) => (prev ? prev : calendarSt.clientId))
+  }, [])
+
+  useEffect(() => {
+    void loadCalendarStatus()
+    const unsub = window.taskmate?.onDataChanged(() => {
+      void loadCalendarStatus()
+    })
+    return () => unsub?.()
+  }, [loadCalendarStatus])
 
   const handleSaveCalendarClient = async () => {
     if (!window.taskmate) return
     const cleanId = clientIdInput.trim()
     const cleanSecret = clientSecretInput.trim()
     if (!cleanId) {
-      toast.error('Vui lòng nhập Google OAuth Desktop Client ID')
+      toast.error('Vui lòng nhập Client ID')
       return
     }
     if (cleanId.startsWith('GOCSPX-')) {
       toast.error(
-        'Bạn đang dán nhầm Client Secret (GOCSPX-...) vào ô Client ID! Ô bên trái phải là Client ID có đuôi .apps.googleusercontent.com.'
+        'Bạn đang dán nhầm Client Secret (GOCSPX-...) vào ô Client ID! Ô bên trái phải kết thúc bằng .apps.googleusercontent.com.'
       )
       return
     }
     if (!cleanId.endsWith('.apps.googleusercontent.com')) {
-      toast.error(
-        'Client ID chưa đúng định dạng (phải kết thúc bằng .apps.googleusercontent.com).'
-      )
+      toast.error('Client ID chưa đúng định dạng (.apps.googleusercontent.com).')
       return
     }
     if (!cleanSecret && !calStatus?.hasClientSecret) {
-      toast.error(
-        'Google OAuth yêu cầu cả Client Secret (bắt đầu bằng GOCSPX-...). Vui lòng dán Client Secret hoặc chọn file credentials.json.'
-      )
+      toast.error('Vui lòng nhập kèm Client Secret (GOCSPX-...) hoặc chọn file credentials.json.')
       return
     }
     try {
@@ -408,9 +574,9 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
       setCalStatus(updated)
       setClientSecretInput('')
       setShowAdvancedOAuth(false)
-      toast.success('Đã lưu Client ID & mã hóa Client Secret bằng Windows DPAPI')
+      toast.success('Đã lưu cấu hình Google OAuth riêng')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu Client ID')
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu cấu hình')
     }
   }
 
@@ -421,7 +587,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
     setClientIdInput('')
     setClientSecretInput('')
     setShowAdvancedOAuth(false)
-    toast.success('Đã chuyển về cấu hình Đăng nhập Google mặc định của Taskmate')
+    toast.success('Đã quay về cấu hình Đăng nhập Google mặc định')
   }
 
   const handleImportCredentialsFile = async () => {
@@ -433,7 +599,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
         setClientIdInput(res.status.clientId)
         setClientSecretInput('')
         setShowAdvancedOAuth(false)
-        toast.success('Đã nhập tự động Client ID & Client Secret (DPAPI) từ file credentials.json!')
+        toast.success('Đã nạp cấu hình từ file credentials.json!')
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể đọc file credentials.json')
@@ -448,7 +614,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
       setCalStatus(updated)
       toast.success('Đã kết nối Google Calendar thành công!')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Kết nối Google Calendar thất bại')
+      toast.error(err instanceof Error ? err.message : 'Kết nối Google Calendar chưa hoàn tất')
     } finally {
       setConnectingCal(false)
     }
@@ -458,7 +624,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
     if (!window.taskmate) return
     const updated = await window.taskmate.disconnectGoogleCalendar()
     setCalStatus(updated)
-    toast.success('Đã ngắt kết nối Google Calendar và xóa token khỏi DPAPI')
+    toast.success('Đã ngắt kết nối tài khoản Google Calendar')
   }
 
   const handleSyncCalendarNow = async () => {
@@ -466,9 +632,11 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
     setSyncingCal(true)
     try {
       const res = await window.taskmate.syncGoogleCalendarNow()
-      await loadV02Data()
+      await loadCalendarStatus()
       toast.success(
-        `Đồng bộ hoàn tất: ${res.succeeded}/${res.processed} tác vụ thành công`
+        res.processed > 0
+          ? `Đã đồng bộ xong ${res.succeeded}/${res.processed} công việc lên lịch`
+          : 'Mọi công việc đều đã được đồng bộ mới nhất'
       )
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Đồng bộ thất bại')
@@ -482,162 +650,42 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
   )
 
   return (
-    <>
-      {/* FR-14: Personal Vocabulary Dictionary */}
-      <section className="settings-group-card divide-y divide-slate-200/90 overflow-hidden">
-        <div className="flex items-center justify-between bg-slate-50/75 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-ocean-primary" strokeWidth={1.75} />
-            <h2 className="text-[13.5px] font-semibold text-ink-primary">
-              Từ điển giọng văn cá nhân (AI Dictionary)
-            </h2>
-          </div>
-          <span className="rounded-pill bg-ocean-tint px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-ocean-primary">
-            {entries.length} thuật ngữ
-          </span>
-        </div>
-
-        <div className="space-y-3 px-4 py-3.5">
-          <p className="text-[11.5px] text-ink-muted">
-            Ánh xạ từ viết tắt, tên riêng (VD: <code>anh M</code> &rarr;{' '}
-            <code>anh Minh, khách hàng ABC</code>) để Gemini tự động hiểu đúng ngữ cảnh. Các
-            workspace bật <code>no_ai</code> tuyệt đối không bị gửi từ điển lên AI.
-          </p>
-
-          <form
-            onSubmit={(e) => void handleSaveDictionary(e)}
-            className="grid grid-cols-1 gap-2 sm:grid-cols-12"
-          >
-            <input
-              type="text"
-              value={termInput}
-              onChange={(e) => setTermInput(e.target.value)}
-              placeholder="Từ viết tắt (VD: anh M)"
-              className="sm:col-span-3 rounded-control border border-slate-300/85 bg-white px-2.5 py-1.5 text-[12.5px] text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint"
-            />
-            <input
-              type="text"
-              value={meaningInput}
-              onChange={(e) => setMeaningInput(e.target.value)}
-              placeholder="Nghĩa đầy đủ (VD: anh Minh, khách hàng ABC)"
-              className="sm:col-span-5 rounded-control border border-slate-300/85 bg-white px-2.5 py-1.5 text-[12.5px] text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint"
-            />
-            <div className="sm:col-span-4 flex items-center gap-1.5">
-              <div className="min-w-0 flex-1">
-                <OceanSelect
-                  ariaLabel="Phạm vi áp dụng từ điển"
-                  value={scopeValue}
-                  onValueChange={setScopeValue}
-                  options={dictionaryScopeOptions}
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex shrink-0 items-center gap-1 rounded-control bg-ocean-primary px-3 py-1.5 text-[12px] font-semibold text-white shadow-sm transition hover:bg-ocean-hover"
-              >
-                <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-                {editingId ? 'Lưu' : 'Thêm'}
-              </button>
-              {editingId ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingId(null)
-                    setTermInput('')
-                    setMeaningInput('')
-                  }}
-                  className="rounded-control border border-slate-300 bg-white px-2 py-1.5 text-[12px] text-ink-secondary"
-                >
-                  Hủy
-                </button>
-              ) : null}
-            </div>
-          </form>
-
-          {entries.length > 0 ? (
-            <div className="max-h-48 divide-y divide-slate-200/80 overflow-y-auto rounded-control border border-slate-200/90 bg-white/95">
-              {entries.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <span className="font-semibold text-ink-primary">{item.term}</span>
-                    <span className="mx-2 text-ink-muted">&rarr;</span>
-                    <span className="text-ink-secondary">{item.meaning}</span>
-                    <span className="ml-2 rounded-pill bg-slate-100 px-2 py-0.5 text-[10.5px] font-medium text-ink-secondary">
-                      {item.workspaceId
-                        ? (workspaceNameMap.get(item.workspaceId) ?? 'Workspace')
-                        : 'Toàn cục'}
-                    </span>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      title="Chỉnh sửa"
-                      onClick={() => {
-                        setEditingId(item.id)
-                        setTermInput(item.term)
-                        setMeaningInput(item.meaning)
-                        setScopeValue(item.workspaceId ?? '__global__')
-                      }}
-                      className="rounded p-1 text-ink-secondary hover:bg-slate-100 hover:text-ocean-primary"
-                    >
-                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      title="Xóa"
-                      onClick={() => void handleDeleteDictionary(item.id)}
-                      className="rounded p-1 text-ink-secondary hover:bg-semantic-danger/10 hover:text-semantic-danger"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {/* FR-12 & FR-13: Reminders & Daily Briefing */}
+    <div className="space-y-4">
+      {/* Reminders & Morning Briefing */}
       <section className="settings-group-card divide-y divide-slate-200/90 overflow-hidden">
         <div className="flex items-center gap-2 bg-slate-50/75 px-4 py-3">
           <Bell className="h-4 w-4 text-ocean-primary" strokeWidth={1.75} />
           <h2 className="text-[13.5px] font-semibold text-ink-primary">
-            Nhắc việc thông minh &amp; Daily Briefing đầu ngày
+            Thông báo nhắc việc &amp; Bản tin buổi sáng
           </h2>
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
           <div>
             <div className="text-[13px] font-medium text-ink-primary">
-              Bật popup nhắc việc góc dưới màn hình
+              Hiện thông báo nhắc việc góc phải màn hình
             </div>
             <p className="text-[11.5px] text-ink-muted">
-              Tự động tính lại lịch nhắc khi máy thức dậy từ chế độ Sleep; cho phép bấm Xong hoặc
-              Snooze (+10p / +1g / Sáng mai) một chạm
+              Khi sắp tới giờ hẹn, thẻ thông báo nhỏ sẽ hiện lên để bạn bấm <strong>Xong</strong>{' '}
+              hoặc <strong>Nhắc lại sau (+10p, +1g, Sáng mai)</strong> ngay lập tức.
             </p>
           </div>
-          <input
-            type="checkbox"
+          <OceanSwitch
+            ariaLabel="Bật thông báo nhắc việc"
             checked={settings.remindersEnabled}
-            onChange={(e) =>
+            onCheckedChange={(checked) =>
               void patchSettings(
-                { remindersEnabled: e.target.checked },
-                e.target.checked ? 'Đã bật nhắc việc' : 'Đã tắt nhắc việc'
+                { remindersEnabled: checked },
+                checked ? 'Đã bật nhắc việc' : 'Đã tắt nhắc việc'
               )
             }
-            className="h-4 w-4 accent-ocean-primary"
           />
-        </label>
+        </div>
 
-        <div className="grid grid-cols-1 gap-3 px-4 py-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 px-4 py-3.5 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-[12px] font-medium text-ink-secondary">
-              Nhắc trước công việc có giờ cụ thể
+              Nhắc trước giờ hẹn bao lâu?
             </label>
             <OceanSelect
               ariaLabel="Thời gian nhắc trước hạn"
@@ -645,7 +693,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
               onValueChange={(val) =>
                 void patchSettings(
                   { reminderLeadMinutes: Number(val) },
-                  'Đã cập nhật thời gian nhắc việc'
+                  'Đã lưu thời gian nhắc trước hạn'
                 )
               }
               options={REMINDER_LEAD_OPTIONS}
@@ -654,14 +702,17 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
 
           <div>
             <label className="mb-1 block text-[12px] font-medium text-ink-secondary">
-              Giờ nhắc công việc cả ngày (không đặt giờ)
+              Giờ nhắc cho việc &ldquo;Cả ngày&rdquo; (không có giờ cụ thể)
             </label>
             <input
               type="time"
               value={settings.reminderAllDayTime}
               onChange={(e) => {
                 if (e.target.value) {
-                  void patchSettings({ reminderAllDayTime: e.target.value })
+                  void patchSettings(
+                    { reminderAllDayTime: e.target.value },
+                    `Đã đặt giờ nhắc việc cả ngày lúc ${e.target.value}`
+                  )
                 }
               }}
               className="w-full rounded-control border border-slate-300/85 bg-white px-3 py-1.5 text-[12.5px] tabular-nums text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint"
@@ -669,47 +720,44 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
-          <label className="flex flex-1 cursor-pointer items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-1.5 text-[13px] font-medium text-ink-primary">
-                <Sparkles className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
-                Hiển thị Daily Briefing đầu ngày (&le; 120 từ)
-              </div>
-              <p className="text-[11.5px] text-ink-muted">
-                Tóm tắt nhanh việc hôm nay, việc gấp, quá hạn và lịch họp tại mục Hôm nay (có chế độ
-                offline không cần mạng)
-              </p>
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+          <div>
+            <div className="flex items-center gap-1.5 text-[13px] font-medium text-ink-primary">
+              <Sparkles className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
+              Tóm tắt công việc đầu ngày tại mục &ldquo;Hôm nay&rdquo;
             </div>
-            <input
-              type="checkbox"
-              checked={settings.dailyBriefingEnabled}
-              onChange={(e) =>
-                void patchSettings(
-                  { dailyBriefingEnabled: e.target.checked },
-                  e.target.checked ? 'Đã bật Daily Briefing' : 'Đã tắt Daily Briefing'
-                )
-              }
-              className="h-4 w-4 accent-ocean-primary"
-            />
-          </label>
+            <p className="text-[11.5px] text-ink-muted">
+              Điểm nhanh số việc trong ngày, việc ưu tiên cao và việc trễ hạn bằng đoạn tóm tắt ngắn
+              dễ đọc (hoạt động cả khi không có mạng).
+            </p>
+          </div>
+          <OceanSwitch
+            ariaLabel="Hiển thị tóm tắt công việc đầu ngày"
+            checked={settings.dailyBriefingEnabled}
+            onCheckedChange={(checked) =>
+              void patchSettings(
+                { dailyBriefingEnabled: checked },
+                checked ? 'Đã bật tóm tắt đầu ngày' : 'Đã tắt tóm tắt đầu ngày'
+              )
+            }
+          />
         </div>
       </section>
 
-      {/* FR-11: Google Calendar One-Way Sync (OAuth 2.0 Loopback + PKCE) */}
+      {/* Google Calendar 1-Click */}
       <section className="settings-group-card divide-y divide-slate-200/90 overflow-hidden">
         <div className="flex items-center justify-between bg-slate-50/75 px-4 py-3">
           <div className="flex items-center gap-2">
             <Calendar className="h-4 w-4 text-ocean-primary" strokeWidth={1.75} />
             <h2 className="text-[13.5px] font-semibold text-ink-primary">
-              Google Calendar một chiều (App &rarr; Calendar)
+              Đồng bộ Lịch Google (Google Calendar)
             </h2>
           </div>
 
           <div className="flex items-center gap-1.5">
             {calStatus && calStatus.pendingQueueCount > 0 ? (
               <span className="rounded-pill bg-amber-100 px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-amber-800">
-                Hàng đợi: {calStatus.pendingQueueCount}
+                {calStatus.pendingQueueCount} việc chờ đồng bộ
               </span>
             ) : null}
             <span
@@ -719,29 +767,28 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
                   : 'bg-slate-200/80 text-ink-secondary'
               }`}
             >
-              {calStatus?.connected ? 'Đã kết nối OAuth PKCE' : 'Chưa kết nối'}
+              {calStatus?.connected ? 'Đã kết nối' : 'Chưa kết nối'}
             </span>
           </div>
         </div>
 
         <div className="space-y-3 px-4 py-3.5">
-          {/* Primary 1-Click Sign in with Google Experience (FR-11b) */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-slate-200/95 bg-slate-50/85 px-3.5 py-3">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-primary">
                 {calStatus?.connected ? (
                   <>
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" strokeWidth={2} />
-                    Đã kết nối tài khoản Google Calendar
+                    Đã liên kết với Google Calendar của bạn
                   </>
                 ) : (
-                  'Kết nối Google Calendar chỉ với 1 chạm'
+                  'Đưa công việc có giờ hẹn lên lịch điện thoại & máy tính'
                 )}
               </div>
-              <p className="mt-0.5 text-[11.5px] text-ink-secondary">
+              <p className="mt-0.5 text-[12px] text-ink-secondary">
                 {calStatus?.connected
-                  ? 'Các công việc có ngày + giờ và bật công tắc đồng bộ sẽ tự động cập nhật lên lịch của bạn.'
-                  : 'Đăng nhập tài khoản Google của bạn trên trình duyệt để tự động đẩy công việc có giờ lên lịch.'}
+                  ? 'Mẹo: Bấm vào một công việc có ngày + giờ bất kỳ và bật nút "Đồng bộ lên Google Calendar" ở cột bên phải.'
+                  : 'Chỉ cần đăng nhập tài khoản Google 1 lần trên trình duyệt — không cần cấu hình phức tạp.'}
               </p>
             </div>
 
@@ -790,12 +837,10 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
 
           {calStatus?.lastSyncError ? (
             <div className="rounded-control border border-amber-300/80 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-900">
-              Lần thử đồng bộ gần nhất gặp lỗi (sẽ tự thử lại trong <code>sync_queue</code>):{' '}
-              {calStatus.lastSyncError}
+              Chưa đồng bộ được lần gần nhất (sẽ tự thử lại khi có mạng): {calStatus.lastSyncError}
             </div>
           ) : null}
 
-          {/* Collapsible Advanced Custom OAuth Client (Hidden by default for clean UX) */}
           <div className="pt-0.5">
             <button
               type="button"
@@ -804,18 +849,18 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
             >
               <HelpCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
               {showAdvancedOAuth
-                ? 'Ẩn cấu hình OAuth Client riêng (Nâng cao)'
+                ? 'Ẩn cấu hình OAuth riêng'
                 : calStatus?.usingCustomClient
-                  ? 'Đang dùng OAuth Client ID riêng (bấm để chỉnh sửa hoặc quay về mặc định)'
-                  : 'Dùng Google OAuth Client ID riêng (tùy chọn nâng cao cho lập trình viên)'}
+                  ? 'Đang dùng OAuth Client ID riêng (bấm để đổi hoặc về mặc định)'
+                  : 'Tùy chọn nâng cao: Dùng Google Cloud Client ID riêng'}
             </button>
 
             {showAdvancedOAuth || !canConnectGoogle ? (
               <div className="mt-2 space-y-2 rounded-control border border-slate-200/90 bg-slate-50/70 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-ink-secondary">
                   <span>
-                    Nhập cặp <strong>Desktop App</strong> Client ID &amp; Secret riêng hoặc chọn
-                    file <code>credentials.json</code> từ{' '}
+                    Dành cho nhà phát triển tự tạo OAuth Client (loại <strong>Desktop app</strong>)
+                    trên{' '}
                     <button
                       type="button"
                       onClick={() =>
@@ -852,7 +897,7 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
                     type="password"
                     value={clientSecretInput}
                     onChange={(e) => setClientSecretInput(e.target.value)}
-                    placeholder="Client Secret (GOCSPX-..., mã hóa DPAPI)"
+                    placeholder="Client Secret (GOCSPX-...)"
                     className="rounded-control border border-slate-300/85 bg-white px-3 py-1.5 text-[12px] text-ink-primary shadow-sm outline-none focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint"
                   />
                 </div>
@@ -879,26 +924,24 @@ export function V02FeatureSections({ settings, patchSettings }: V02FeatureSectio
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between gap-4 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5">
           <div>
             <div className="text-[13px] font-medium text-ink-primary">
-              Đọc lịch họp Google Calendar hôm nay cho Daily Briefing
+              Đưa lịch họp trên Google Calendar vào bản tóm tắt buổi sáng
             </div>
             <p className="text-[11.5px] text-ink-muted">
-              Chỉ dùng quyền tối thiểu <code>calendar.events</code>; token OAuth được mã hóa riêng
-              bằng Windows DPAPI
+              Giúp bạn nhìn thấy cả các cuộc họp có sẵn trên lịch Google ngay trong màn hình Hôm nay.
             </p>
           </div>
-          <input
-            type="checkbox"
+          <OceanSwitch
+            ariaLabel="Đọc lịch họp Google Calendar cho bản tóm tắt sáng"
             checked={settings.calendarReadForBriefing}
-            onChange={(e) =>
-              void patchSettings({ calendarReadForBriefing: e.target.checked })
+            onCheckedChange={(checked) =>
+              void patchSettings({ calendarReadForBriefing: checked })
             }
-            className="h-4 w-4 accent-ocean-primary"
           />
-        </label>
+        </div>
       </section>
-    </>
+    </div>
   )
 }

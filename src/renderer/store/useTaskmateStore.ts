@@ -40,6 +40,7 @@ interface TaskmateState {
   availableTags: string[]
   viewCounts: ViewCountsDTO
   quickCaptureShortcut: string
+  hasGeminiApiKey: boolean
 
   initialize: () => Promise<void>
   refreshSettingsMeta: () => Promise<void>
@@ -100,6 +101,7 @@ export const useTaskmateStore = create<TaskmateState>((set, get) => ({
   availableTags: [],
   viewCounts: EMPTY_COUNTS,
   quickCaptureShortcut: DEFAULT_QUICK_CAPTURE_SHORTCUT,
+  hasGeminiApiKey: true,
 
   initialize: async () => {
     if (!window.taskmate) return
@@ -137,6 +139,7 @@ export const useTaskmateStore = create<TaskmateState>((set, get) => ({
         availableTags: tags,
         inboxCaptures,
         quickCaptureShortcut: settings?.quickCaptureShortcut ?? get().quickCaptureShortcut,
+        hasGeminiApiKey: settings ? settings.apiKeySource !== 'none' : false,
         tasks
       })
     } catch {
@@ -148,7 +151,10 @@ export const useTaskmateStore = create<TaskmateState>((set, get) => ({
     if (!window.taskmate) return
     try {
       const settings = await window.taskmate.getSettings()
-      set({ quickCaptureShortcut: settings.quickCaptureShortcut })
+      set({
+        quickCaptureShortcut: settings.quickCaptureShortcut,
+        hasGeminiApiKey: settings.apiKeySource !== 'none'
+      })
     } catch {
       // Ignore if unavailable
     }

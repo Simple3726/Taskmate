@@ -2,6 +2,7 @@ import {
   Archive,
   BarChart3,
   CalendarDays,
+  CircleHelp,
   Clock,
   FileText,
   Inbox,
@@ -22,13 +23,15 @@ interface SidebarProps {
   onEditWorkspace: (workspace: WorkspaceDTO) => void
   onFocusQuickAdd: () => void
   onOpenActionExtractor: () => void
+  onOpenGuide?: () => void
 }
 
 export function Sidebar({
   onCreateWorkspace,
   onEditWorkspace,
   onFocusQuickAdd,
-  onOpenActionExtractor
+  onOpenActionExtractor,
+  onOpenGuide
 }: SidebarProps) {
   const workspaces = useTaskmateStore((s) => s.workspaces)
   const showArchived = useTaskmateStore((s) => s.showArchivedWorkspaces)
@@ -68,12 +71,12 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => void window.taskmate?.openCaptureWindow()}
-            title={`Mở Quick-capture (${quickCaptureShortcut})`}
+            title={`Mở khung Ghi nhanh bằng AI (${quickCaptureShortcut})`}
             className="flex w-full items-center justify-between gap-1.5 rounded-control bg-ocean-primary px-2.5 py-2 text-left text-[12.5px] font-semibold text-white shadow-sm transition-colors hover:bg-ocean-hover"
           >
             <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
               <Sparkles className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              Quick-capture
+              Ghi nhanh AI
             </span>
             <kbd className="max-w-[96px] truncate rounded bg-white/22 px-1.5 py-0.5 text-[9.5px] font-medium tabular-nums">
               {quickCaptureShortcut}
@@ -87,7 +90,7 @@ export function Sidebar({
           >
             <span className="flex items-center gap-1.5 whitespace-nowrap">
               <Plus className="h-3.5 w-3.5 text-ocean-primary" strokeWidth={1.75} />
-              Tạo task mới
+              Thêm việc mới
             </span>
             <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-ink-secondary ring-1 ring-slate-200/80">
               Ctrl+N
@@ -157,7 +160,7 @@ export function Sidebar({
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex items-center justify-between px-2 pb-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-              Workspaces
+              Nhóm việc
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -245,19 +248,36 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Footer Settings */}
-      <button
-        type="button"
-        onClick={() => void setView('settings')}
-        className={`mt-2 flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-[13px] font-medium transition-colors ${
-          activeView === 'settings'
-            ? 'bg-ocean-tint text-ocean-primary'
-            : 'text-ink-secondary hover:bg-white/60 hover:text-ink-primary'
-        }`}
-      >
-        <Settings className="h-4 w-4" strokeWidth={1.75} />
-        Cài đặt
-      </button>
+      {/* Footer Guide & Settings */}
+      <div className="mt-2 space-y-0.5 border-t border-slate-200/70 pt-2">
+        {onOpenGuide ? (
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="flex w-full items-center justify-between rounded-control px-2.5 py-1.5 text-[12.5px] font-medium text-ink-secondary transition-colors hover:bg-white/60 hover:text-ocean-primary"
+          >
+            <span className="flex items-center gap-2.5">
+              <CircleHelp className="h-4 w-4 text-ocean-primary" strokeWidth={1.75} />
+              Hướng dẫn sử dụng
+            </span>
+            <kbd className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-ink-muted ring-1 ring-slate-200/80">
+              F1
+            </kbd>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void setView('settings')}
+          className={`flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-[13px] font-medium transition-colors ${
+            activeView === 'settings'
+              ? 'bg-ocean-tint text-ocean-primary'
+              : 'text-ink-secondary hover:bg-white/60 hover:text-ink-primary'
+          }`}
+        >
+          <Settings className="h-4 w-4" strokeWidth={1.75} />
+          Cài đặt
+        </button>
+      </div>
     </aside>
   )
 }

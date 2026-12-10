@@ -3,6 +3,10 @@ import { toast } from 'sonner'
 import type { WorkspaceDTO } from '@shared/ipc-schemas'
 import { Titlebar } from '@renderer/components/Titlebar'
 import { ActionExtractorDialog } from '@renderer/features/capture/ActionExtractorDialog'
+import {
+  ONBOARDING_STORAGE_KEY,
+  OnboardingGuideModal
+} from '@renderer/features/onboarding/OnboardingGuideModal'
 import { TaskDetailDrawer } from '@renderer/features/tasks/TaskDetailDrawer'
 import { VirtualizedTaskList } from '@renderer/features/tasks/VirtualizedTaskList'
 import { Sidebar } from '@renderer/features/workspaces/Sidebar'
@@ -21,6 +25,13 @@ export function App() {
   const [workspaceDialogOpen, setWorkspaceDialogOpen] = useState(false)
   const [editingWorkspace, setEditingWorkspace] = useState<WorkspaceDTO | null>(null)
   const [actionExtractorOpen, setActionExtractorOpen] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(() => {
+    try {
+      return !localStorage.getItem(ONBOARDING_STORAGE_KEY)
+    } catch {
+      return false
+    }
+  })
 
   const searchInputRef = useRef<HTMLInputElement>(null)
   const quickAddInputRef = useRef<HTMLInputElement>(null)
@@ -82,6 +93,12 @@ export function App() {
     const handleKeyDown = (event: KeyboardEvent) => {
       const isCtrlOrMeta = event.ctrlKey || event.metaKey
 
+      if (event.key === 'F1') {
+        event.preventDefault()
+        setGuideOpen(true)
+        return
+      }
+
       if (isCtrlOrMeta && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         searchInputRef.current?.focus()
@@ -109,7 +126,7 @@ export function App() {
 
   return (
     <div className="ocean-canvas flex h-screen w-screen flex-col overflow-hidden text-ink-primary">
-      <Titlebar />
+      <Titlebar onOpenGuide={() => setGuideOpen(true)} />
 
       <div className="flex min-h-0 flex-1 gap-3 p-3">
         <Sidebar
@@ -123,11 +140,14 @@ export function App() {
           }}
           onFocusQuickAdd={() => quickAddInputRef.current?.focus()}
           onOpenActionExtractor={() => setActionExtractorOpen(true)}
+          onOpenGuide={() => setGuideOpen(true)}
         />
 
         <VirtualizedTaskList
           searchInputRef={searchInputRef}
           quickAddInputRef={quickAddInputRef}
+          onOpenGuide={() => setGuideOpen(true)}
+          onOpenActionExtractor={() => setActionExtractorOpen(true)}
         />
 
         <TaskDetailDrawer />
@@ -142,6 +162,13 @@ export function App() {
       <ActionExtractorDialog
         open={actionExtractorOpen}
         onClose={() => setActionExtractorOpen(false)}
+      />
+
+      <OnboardingGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onOpenSettings={() => void setView('settings')}
+        onOpenActionExtractor={() => setActionExtractorOpen(true)}
       />
     </div>
   )
