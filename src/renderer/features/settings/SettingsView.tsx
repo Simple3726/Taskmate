@@ -507,7 +507,7 @@ export function SettingsView() {
                 ) : (
                   <div className="space-y-3">
                     {/* Beginner-friendly 1-click guide to get a free Gemini API key */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ocean-primary/25 bg-ocean-tint/45 px-3.5 py-2.5 text-[12px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ocean-primary/25 bg-sky-50/90 px-3.5 py-2.5 text-[12px]">
                       <div className="space-y-0.5">
                         <div className="font-semibold text-ink-primary">
                           Chưa có khóa Gemini? Lấy miễn phí chỉ mất 20 giây:
@@ -795,7 +795,7 @@ export function SettingsView() {
                     placeholder="VD: Alt+Shift+Q"
                     className={`w-72 rounded-control border px-3 py-1.5 text-[12.5px] tabular-nums outline-none transition ${
                       isRecordingShortcut
-                        ? 'border-ocean-primary bg-ocean-tint/50 font-semibold text-ocean-primary ring-2 ring-ocean-tint'
+                        ? 'border-ocean-primary bg-ocean-tint font-semibold text-ocean-primary ring-2 ring-ocean-tint'
                         : 'border-slate-300/85 bg-white text-ink-primary shadow-sm focus:border-ocean-primary focus:ring-2 focus:ring-ocean-tint'
                     }`}
                   />

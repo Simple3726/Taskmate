@@ -477,7 +477,7 @@ export function VirtualizedTaskList({
 
       {/* First-Time Helper Banner When Gemini API Key Is Not Yet Set */}
       {isTaskListView && initialized && !hasGeminiApiKey && !dismissedApiKeyHint ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-ocean-primary/25 bg-ocean-tint/60 px-4 py-2 text-[12px] text-ink-primary">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-ocean-primary/25 bg-sky-50/95 px-4 py-2 text-[12px] text-ink-primary">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 shrink-0 text-ocean-primary" strokeWidth={1.85} />
             <span>
@@ -629,7 +629,7 @@ export function VirtualizedTaskList({
                 <button
                   type="button"
                   onClick={onOpenGuide}
-                  className="inline-flex items-center gap-1.5 rounded-control border border-ocean-primary/30 bg-ocean-tint/70 px-3 py-2 text-[12.5px] font-semibold text-ocean-primary transition hover:bg-ocean-primary hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-control border border-ocean-primary/30 bg-ocean-tint px-3 py-2 text-[12.5px] font-semibold text-ocean-primary transition hover:bg-ocean-primary hover:text-white"
                 >
                   <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.85} />
                   Xem hướng dẫn 1 phút

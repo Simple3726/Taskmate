@@ -379,7 +379,7 @@ export function TaskDetailDrawer() {
               />
 
               {detectedUrls.length > 0 ? (
-                <div className="rounded-control border border-ocean-primary/25 bg-ocean-tint/70 p-2.5 text-[12px]">
+                <div className="rounded-control border border-ocean-primary/25 bg-sky-50/90 p-2.5 text-[12px]">
                   <div className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-ocean-primary">
                     <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Mở nhanh liên kết an toàn (http/https)
@@ -608,7 +608,7 @@ export function TaskDetailDrawer() {
               </div>
 
               {breakdownProposals.length > 0 ? (
-                <div className="space-y-2 rounded-control border border-ocean-primary/30 bg-ocean-tint/40 p-2.5">
+                <div className="space-y-2 rounded-control border border-ocean-primary/30 bg-sky-50/90 p-2.5">
                   <div className="text-[11.5px] font-semibold text-ocean-primary">
                     Chọn các bước con muốn thêm:
                   </div>

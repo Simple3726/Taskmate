@@ -168,7 +168,7 @@ export function V02BackupExtension({ onDataRestoredOrMerged }: V02BackupExtensio
       </div>
 
       {importPreview ? (
-        <div className="space-y-2.5 rounded-control border border-ocean-primary/35 bg-ocean-tint/45 p-3 text-[12px]">
+        <div className="space-y-2.5 rounded-control border border-ocean-primary/35 bg-sky-50/90 p-3 text-[12px]">
           <div>
             <div className="font-semibold text-ink-primary">Kiểm tra trước khi nhập dữ liệu</div>
             <div className="mt-0.5 text-[11.5px] tabular-nums text-ink-secondary">
@@ -406,7 +406,7 @@ export function PersonalDictionarySection() {
                 setTermInput('anh M')
                 setMeaningInput('anh Minh (khách hàng)')
               }}
-              className="rounded-pill border border-ocean-primary/25 bg-ocean-tint/70 px-2.5 py-0.5 text-[11px] font-semibold text-ocean-primary hover:bg-ocean-primary hover:text-white"
+              className="rounded-pill border border-ocean-primary/25 bg-ocean-tint px-2.5 py-0.5 text-[11px] font-semibold text-ocean-primary hover:bg-ocean-primary hover:text-white"
             >
               + Điền thử ví dụ mẫu
             </button>

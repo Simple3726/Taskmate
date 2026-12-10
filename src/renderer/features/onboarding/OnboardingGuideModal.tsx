@@ -146,7 +146,7 @@ export function OnboardingGuideModal({
         <div className="flex-1 space-y-4 overflow-y-auto p-5 text-[13px] leading-relaxed text-ink-primary">
           {step === 0 ? (
             <div className="space-y-4">
-              <div className="rounded-card border border-ocean-primary/20 bg-ocean-tint/45 p-4">
+              <div className="rounded-card border border-ocean-primary/20 bg-sky-50/90 p-4">
                 <h3 className="text-[14.5px] font-semibold text-ink-primary">
                   Ghi việc tự nhiên như nhắn tin — không cần điền biểu mẫu rườm rà
                 </h3>
@@ -275,7 +275,7 @@ export function OnboardingGuideModal({
 
           {step === 1 ? (
             <div className="space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-ocean-primary/25 bg-ocean-tint/45 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-ocean-primary/25 bg-sky-50/90 p-3.5">
                 <div>
                   <div className="text-[14px] font-semibold text-ink-primary">
                     Tuyệt chiêu số 1: Khung Ghi nhanh ({quickCaptureShortcut})
@@ -453,7 +453,7 @@ export function OnboardingGuideModal({
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 rounded-card border border-ocean-primary/25 bg-ocean-tint/45 p-3.5 text-[12px]">
+              <div className="flex items-start gap-2.5 rounded-card border border-ocean-primary/25 bg-sky-50/90 p-3.5 text-[12px]">
                 <Bell className="mt-0.5 h-4 w-4 shrink-0 text-ocean-primary" />
                 <div>
                   <div className="font-semibold text-ink-primary">

@@ -30,7 +30,7 @@ export function Titlebar({ subtitle, onOpenGuide }: TitlebarProps) {
             type="button"
             onClick={onOpenGuide}
             title="Mở Cẩm nang hướng dẫn sử dụng nhanh (F1)"
-            className="mr-1.5 inline-flex h-7 items-center gap-1 rounded-pill border border-ocean-primary/25 bg-ocean-tint/80 px-2.5 text-[11.5px] font-semibold text-ocean-primary transition hover:bg-ocean-primary hover:text-white"
+            className="mr-1.5 inline-flex h-7 items-center gap-1 rounded-pill border border-ocean-primary/25 bg-ocean-tint px-2.5 text-[11.5px] font-semibold text-ocean-primary transition hover:bg-ocean-primary hover:text-white"
           >
             <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.85} />
             <span>Hướng dẫn</span>
